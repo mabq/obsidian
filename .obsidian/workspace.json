@@ -48,9 +48,23 @@
               "icon": "lucide-file",
               "title": "monitors"
             }
+          },
+          {
+            "id": "c54255e38073ef78",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "inference.md",
+                "mode": "preview",
+                "source": true
+              },
+              "icon": "lucide-file",
+              "title": "inference"
+            }
           }
         ],
-        "currentTab": 2
+        "currentTab": 3
       }
     ],
     "direction": "vertical"
@@ -212,16 +226,16 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "0de2dab8416d76bc",
+  "active": "c54255e38073ef78",
   "lastOpenFiles": [
-    "Untitled.md",
+    "inference.md",
+    "TODO.md",
     "hardware/monitors.md",
     "linux/omarchy.md",
     "hardware",
     "agents.md",
     "ai/tools-overview.md",
     "programs/mise.md",
-    "TODO.md",
     "ai/mcp.md",
     "programs/devbox.md",
     "ai/agents.md.md",
