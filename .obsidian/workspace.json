@@ -55,16 +55,30 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "inference.md",
+                "file": "ai/inference.md",
                 "mode": "preview",
                 "source": true
               },
               "icon": "lucide-file",
               "title": "inference"
             }
+          },
+          {
+            "id": "5a337568b040a3a6",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "ai/opencode.md",
+                "mode": "preview",
+                "source": true
+              },
+              "icon": "lucide-file",
+              "title": "opencode"
+            }
           }
         ],
-        "currentTab": 3
+        "currentTab": 4
       }
     ],
     "direction": "vertical"
@@ -226,9 +240,10 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "c54255e38073ef78",
+  "active": "5a337568b040a3a6",
   "lastOpenFiles": [
-    "inference.md",
+    "ai/inference.md",
+    "ai/opencode.md",
     "TODO.md",
     "hardware/monitors.md",
     "linux/omarchy.md",
@@ -256,7 +271,6 @@
     "programs/age.md",
     "nix/nixos-installation-basic.md",
     "nix/nix-explanations.md",
-    "nix/git-analogy.md",
     "nix/mynix/pages",
     "nix/mynix",
     "programs",
