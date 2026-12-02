@@ -8,77 +8,20 @@
         "type": "tabs",
         "children": [
           {
-            "id": "fd554d1f9b03bc75",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "linux/omarchy.md",
-                "mode": "source",
-                "source": true
-              },
-              "icon": "lucide-file",
-              "title": "omarchy"
-            }
-          },
-          {
-            "id": "09e472174c98110e",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "Untitled.md",
-                "mode": "source",
-                "source": true
-              },
-              "icon": "lucide-file",
-              "title": "Untitled"
-            }
-          },
-          {
-            "id": "0de2dab8416d76bc",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "hardware/monitors.md",
-                "mode": "preview",
-                "source": true
-              },
-              "icon": "lucide-file",
-              "title": "monitors"
-            }
-          },
-          {
-            "id": "c54255e38073ef78",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "ai/inference.md",
-                "mode": "preview",
-                "source": true
-              },
-              "icon": "lucide-file",
-              "title": "inference"
-            }
-          },
-          {
             "id": "5a337568b040a3a6",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
                 "file": "ai/opencode.md",
-                "mode": "preview",
+                "mode": "source",
                 "source": true
               },
               "icon": "lucide-file",
               "title": "opencode"
             }
           }
-        ],
-        "currentTab": 4
+        ]
       }
     ],
     "direction": "vertical"
@@ -244,9 +187,9 @@
   "lastOpenFiles": [
     "ai/inference.md",
     "ai/opencode.md",
-    "TODO.md",
-    "hardware/monitors.md",
     "linux/omarchy.md",
+    "hardware/monitors.md",
+    "TODO.md",
     "hardware",
     "agents.md",
     "ai/tools-overview.md",
