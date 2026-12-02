@@ -1,9 +1,10 @@
 # Opencode
 
-Notes taken from the Boot.dev course
+Notes taken from the [Boot.dev](https://www.boot.dev) course.
 
+## Agent Harness
 
-## 1.4 OpenCode Console
+### OpenCode Console
 
 Open [OpenCode Console](https://opencode.ai/console/) and authenticate, then connect the client to to it with `/connect`.
 
@@ -11,8 +12,7 @@ Select a model with the `/models` command. The models you see are the ones enabl
 
 Apparently, OpenCode does not do the inference of open models directly, they do the testing of third-party providers and unify all those providers into a single account that measures spending across all models.
 
-
-## 1.5 The Unix Philosophy
+### The Unix Philosophy
 
 Agent-friendly projects have:
 
@@ -24,8 +24,7 @@ Agent-friendly projects have:
 
 Slop goes in, slop comes out!
 
-
-## 1.6 OpenCode config
+### OpenCode config
 
 Configures the OpenCode agent, things like:
 - Providers and models
@@ -38,7 +37,7 @@ Per-project config files have precedence over the global config file. See [here]
 
 Secrets can be included with substitutions.
 
-##  1.7 CLI config
+###  CLI config
 
 CLI- and TUI-specific preferences are stored in `cli.json`, things like:
 - Theme choices
@@ -46,7 +45,7 @@ CLI- and TUI-specific preferences are stored in `cli.json`, things like:
 - Diff display
 - Scroll behavior
 
-## 1.11 Remove server
+### Remove server
 
 Run OpenCode server on any machine, access it from any other machine/phone over the internet.
 
@@ -79,3 +78,9 @@ opencode pair --url https://<machine-name>.tail3088b1.ts.net
 # - In the mobile app, scan the code or enter `https://nuc-1.tail3088b1.ts.net` as the server address, or
 # - From another CLI: `OPENCODE_PASSWORD='a-long-secret' opencode --server https://nuc-1.tail3088b1.ts.net`
 ```
+
+
+## Models and Providers
+
+
+
