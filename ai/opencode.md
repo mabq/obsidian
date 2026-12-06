@@ -2,7 +2,10 @@
 
 Notes taken from the [Boot.dev](https://www.boot.dev) course.
 
-## Agent Harness
+<!-- --------------------------------------------------------------------------------------------------------------------------------------- -->
+
+## 1. Agent Harness
+
 
 ### OpenCode Console
 
@@ -11,6 +14,7 @@ Open [OpenCode Console](https://opencode.ai/console/) and authenticate, then con
 Select a model with the `/models` command. The models you see are the ones enabled in the OpenCode console. You can enable free and paid models.
 
 Apparently, OpenCode does not do the inference of open models directly, they do the testing of third-party providers and unify all those providers into a single account that measures spending across all models.
+
 
 ### The Unix Philosophy
 
@@ -23,6 +27,7 @@ Agent-friendly projects have:
 - Well-written code and a sane architecture
 
 Slop goes in, slop comes out!
+
 
 ### OpenCode config
 
@@ -37,6 +42,7 @@ Per-project config files have precedence over the global config file. See [here]
 
 Secrets can be included with substitutions.
 
+
 ###  CLI config
 
 CLI- and TUI-specific preferences are stored in `cli.json`, things like:
@@ -44,6 +50,7 @@ CLI- and TUI-specific preferences are stored in `cli.json`, things like:
 - Keybindings
 - Diff display
 - Scroll behavior
+
 
 ### Remove server
 
@@ -79,8 +86,10 @@ opencode pair --url https://<machine-name>.tail3088b1.ts.net
 # - From another CLI: `OPENCODE_PASSWORD='a-long-secret' opencode --server https://nuc-1.tail3088b1.ts.net`
 ```
 
+<!-- --------------------------------------------------------------------------------------------------------------------------------------- -->
 
-## Models and Providers
+## 2. Models and Providers
+
 
 ### Providers and Models
 
@@ -143,7 +152,6 @@ There are really only two ways to pay:
 
 - **Pay-per-token**
   API access via provider keys and `/connect`. Most cost-effective option for occasional use.
- <br> 
 - **Subscription-based provider access**
   Subscriptions simplify billing and reduce the chance that you accidentally light a ton of money on fire. These are expensive, so just make sure you put that subscription money to work.
 
@@ -156,14 +164,14 @@ OpenCode's right sidebar shows you the session's context side and estimated toke
 
 You pay for tokens, not time. OpenCode may spend a lot of time running local tools, these actions do not affect the inference bill.
 
+<!-- --------------------------------------------------------------------------------------------------------------------------------------- -->
 
-## Tools
+## 3. Tools
+
 
 ### Tools
 
-A model is just text-in and text-out. No actions at all.
-
-The agent harness provides the tools that make stuff happen (`read`, `edit`, etc.). It tells the model which tools are available, what each one does, and what arguments each accepts.
+A model is just text-in and text-out. The agent harness is what provides the tools to make stuff happen (`read`, `edit`, etc.). It tells the model which tools are available, what each one does, and what arguments each accepts.
 
 The model generates a tool call (a structured request naming the tool and supplying its arguments), the agent parses that request, calls the tool, and adds the contents of the file that it read back into the model's context. The model can then use that information to respond to you or choose another tool call.
 
@@ -173,52 +181,137 @@ The model generates a tool call (a structured request naming the tool and supply
 
 ### Builtin tools
 
-Good agent harnesses already come with all tools required to code builtin. No need to install them yourself.
+Good agent harnesses include all the tools required to code. No need to install them yourself.
 
 
 ### Specialized tools
 
 Agent builtin tools are specifically designed for agent workflow, specialized tools are nice because:
-
 - They give the model a cleaner interface.
 - You can control their availability and versioning in the agent.
 - They return more structured output.
 - They let you control permissions more tightly.
 
 For example:
-
-- `webfetch` has the following advantages over `curl`:
-  - Can convert HTML responses into Markdown, which is MUCH more token-efficient.
+- `webfetch` has the following advantages (over `curl`):
+  - Can convert HTML responses into Markdown, which is much more token-efficient.
   - Is permission-aware.
   - Has built-in timeouts and size guards.
-  
-- The `grep` builtin has the following advantages over `ripgrep`:
+- `grep` (the agent builtin) has the following advantages (over `ripgrep`):
   - Is permission-aware and workspace-aware.
   - Returns results in a shape that's better for the model.
 
-Under the hood tools like `ripgrep` are still used by the agent, specialized tools are like wrappers that adapt those tools to work in better terms with the agent.
+Note that under the hood, tools like `ripgrep` are still being used by the agent, is just that specialized tools act like wrappers to adapt input/output to better suit agent workflow.
 
 
 ### Custom tools
 
 Every OpenCode custom tool comes from a plugin.
 
-Custom tools are required only for specific project actions for which the agent does not provide a builtin. Providing a plugin for these avoid forcing the agent to reinvent the same script every time it needs that action. 
+Custom tools extend the ability of the agent to perform actions that are project specific, like reading from a private database. Providing a plugin for these avoid forcing the agent to reinvent the same script every time it needs that action. 
 
 Defining a new tool for a project/repo just means adding a small plugin file under `.opencode/plugins/`.
 
 
+### Create a custom tool
+
+Tools (and the plugins that define them) can be project-specific (`.opencode/plugins/`) or apply to all your personal projects (`~/.config/opencode/plugins/`).
+
+Opencode prefers Typescript for plugins. See how to create a plugin [here](https://www.boot.dev/lessons/8d8e80aa-2598-40ff-9659-3e2553025c14).
 
 
+### Tool permissions
+
+Rules can be defined in opencode's config file, each rule can be set to `allow`, `ask` or `deny`.
+
+> [!note]
+> OpenCode starts fairly permissive, most permissions default to `allow`, including `external_directory` for accessing directories outside where OpenCode was started.
+
+Each rule matches an `action` and a `resource`. A resource can be a path, command, URL, search query, skill ID, or subagent ID. Both fields support wildcards.
+
+Rules are evaluated in order, and the last matching rule wins, so put broad defaults first and narrow exceptions later.
 
 
+### Sandboxing
+
+Useful when you're running unfamiliar code or dependency install scripts, working near sensitive data, or letting an agent run more autonomously with fewer approval prompts.
+
+Use a separate machine, a dedicated virtual machine locally or in the cloud, or a Docker container/Docker sandbox. Keep in mind that a container can still change a host folder that you mount with write access, credentials and network access can also let code inside the sandbox affect systems outside it.
+
+<!-- --------------------------------------------------------------------------------------------------------------------------------------- -->
+
+## 4. Prompting
 
 
+### Prompting
+
+Good prompting is all about meaningful context — treat the agent like a human, the more details and data you provide about a problem or a goal, the easier it will be for it to help you.
+
+- Be specific (you need strong technical skills to be able to do this)
+- Define constraints
+- Describe edge cases
+- Provide validation instructions
 
 
+### Plan agent
+
+In Opencode you can toggle between build mode and plan mode with `Shift+Tab`.
+
+- If you're confident about what you want, stay in build mode but force the agent to write a plan, then review it and clarify any points before it implements.
+- If you're not confident about what you want, force the agent to ask you clarifying questions before it proposes a plan. Making the agent ask you questions is one of the best "productivity hacks", particularly when you're feeling blocked on a task. Agents are much better at helping you brainstorm and clarify your ideas, than they are at producing creative ideas on their own.
 
 
+### Canceling
 
+Press `Esc` twice to cancel the current work — canceling preserves the conversation context and doesn't undo changes already made.
+
+
+### Steering
+
+Press `Enter` to send a steering message that changes the work in flight. This is the default behavior.
+
+
+### Queueing
+
+Press `Ctrl-x` + `Enter` to queue a new message, the agent waits until the current work is done, then sends the queued message.
+
+
+### The prompt box
+
+Use `@` to select a text file, that saves the model from having to request a read-file tool call (large files can be truncated).
+
+Start the prompt with `!` to run a simple shell command — no interactive commands.
+
+
+### Prompt examples
+
+- [OpenAI's Prompt Guidance](https://developers.openai.com/api/docs/guides/prompt-engineering)
+- [Anthropic's Prompt Best Practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)
+- [Google's Prompt Design Strategies](https://ai.google.dev/gemini-api/docs/prompting-strategies)
+
+Some tips:
+
+- Clarify scope — specify which section of the project you want to act on.
+- Provide implementation constrains — specify how you want it to act (e.g. creating new features, editing existing functionality, etc.).
+- Point the AI to existing patterns — tell it where to look for similar patterns.
+- Break massive tasks into smaller steps.
+
+
+### Speech to text
+
+Talking is easier and faster than typing. Use speech-to-text tools to be able to provide more detailed prompts.
+
+
+## Agents
+
+### Agents
+
+The word "agent" is an incredible overloaded term. OpenCode is a coding agent, the assistants inside it are also called agents.
+
+OpenCode ships with two built-in primary agents, "Build" and "Plan", but you can create your own agents with specific instruction, model preferences, and permissions for a particular job.
+
+
+### Temperature
 
 
 
