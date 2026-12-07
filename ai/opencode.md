@@ -313,12 +313,51 @@ OpenCode ships with two built-in primary agents, "Build" and "Plan", but you can
 
 ### Temperature
 
+Nearly all LLM providers support settings that control the model's behavior outside the prompt itself. One of the most common is "temperature".
+
+- Lower temperature (closer to `0.0`) means more focused responses, less randomness.
+- Higher temperature (closer to `1.0`) means more variety and "creativity" (scare quotes intended),  less control over the output.
+
+Use the defaults unless you have a clear problem that's best addressed by changing temperature.
 
 
+### Custom agents
+
+Agents can be specified in either [Markdown or JSON](https://opencode.ai/v2/docs/agents#formats).
+
+Markdown files go into:
+- `.opencode/agents/` for a project-specific agent
+- `~/.config/opencode/agents/` for a global agent 
+
+Switch between available agents with `Ctrl + Tab` — new agents should appear automatically, if they don't try `/reload`.
+
+Review the lesson to see how to create a reviewing-only agent.
 
 
+### Max steps
+
+Limit the agent's ability to spin its wheels with the `steps` setting. Each step is one model response, which can include multiple tool calls. The results of those calls feed into the next step. On the final step, OpenCode disables tool calls and asks the model to summarize.
+
+Can be very useful when you're building an automated pipeline that uses an agent, with something like `opencode run`.
 
 
+### Subagents
+
+Subagents are specialized agents that your primary agent can spin off concurrently to tackle narrower jobs.
+
+OpenCode ships with two built-in subagents:
+- `general`: a general-purpose worker that can research and execute multi-step tasks
+- `explore`: a fast, read-only worker for codebase and web exploration
+
+The big advantage is isolation. When a primary agent invokes a subagent, that work happens in a child session instead of cluttering the context of the parent session with every search, command, and intermediate thought.
+
+Subagents can also be cost-efficient because the isolated session can use a different model. They can also be faster because subagents can run in parallel. 
+
+Subagents are mostly called autonomously by your primary agent, just like any other tool. However, you can also invoke them manually with the `@` symbol, for example `@explore go find all the files related to authentication and summarize their contents for me`.
 
 
+### Task permissions
 
+Just because a subagent exists doesn't mean every agent should be allowed to invoke it. You can control that with [subagent permission rules](https://opencode.ai/v2/docs/agents#permissions).
+
+These rules only restrict what an agent can invoke automatically. They do not stop you from manually invoking a subagent directly through the UI.
