@@ -361,3 +361,24 @@ Subagents are mostly called autonomously by your primary agent, just like any ot
 Just because a subagent exists doesn't mean every agent should be allowed to invoke it. You can control that with [subagent permission rules](https://opencode.ai/v2/docs/agents#permissions).
 
 These rules only restrict what an agent can invoke automatically. They do not stop you from manually invoking a subagent directly through the UI.
+
+
+## Context
+
+### What is context?
+
+Context is all the information the model can see when it's generating a response.
+
+The prompt that you enter is only part of the context, and with coding, usually a very small part. When the agent goes about reading files, fetching data from the web, or using tools, it's storing all that data (or sometimes a summary of it) in the context window. 
+
+The "context window" is the amount of tokens a given model can hold in memory. A context window of 1 million tokens can hold roughly 750,000 words of English text, or about 1.5x the length of the entire Lord of the Rings trilogy. That's much more than you'd ever write into a prompt by hand, but not so much when you're trying to shove your entire codebase, documentation, and session history into the model's context.
+
+OpenCode's right-hand sidebar shows the current context usage in tokens and as a percentage of the current model's maximum.
+
+If the session's context window is full of irrelevant information, not only will it make your inference slower and more expensive, it can also confuse the model and make it more likely to generate a bad response — when you're explaining a task to a coworker, you don't bring in the story of your latest failed romantic endeavor (I hope). You just give them the details needed for the task at hand. That's also how you should treat your LLM's context.
+
+Each session has its own context window, hence the recommended approach is to use different sessions for different tasks.
+
+
+### New sessions
+
