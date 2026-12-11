@@ -4,11 +4,11 @@
     "type": "split",
     "children": [
       {
-        "id": "be2797541cb12c58",
+        "id": "465308e001807f5e",
         "type": "tabs",
         "children": [
           {
-            "id": "5a337568b040a3a6",
+            "id": "97fb3f902ea0915f",
             "type": "leaf",
             "state": {
               "type": "markdown",
@@ -80,7 +80,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300
+    "width": 300,
+    "collapsed": true
   },
   "right": {
     "id": "1576538e2da7ccef",
@@ -183,10 +184,10 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "5a337568b040a3a6",
+  "active": "97fb3f902ea0915f",
   "lastOpenFiles": [
-    "ai/inference.md",
     "ai/opencode.md",
+    "ai/inference.md",
     "linux/omarchy.md",
     "hardware/monitors.md",
     "TODO.md",

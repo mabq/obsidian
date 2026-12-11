@@ -304,8 +304,6 @@ Talking is easier and faster than typing. Use speech-to-text tools to be able to
 
 ## Agents
 
-### Agents
-
 The word "agent" is an incredible overloaded term. OpenCode is a coding agent, the assistants inside it are also called agents.
 
 OpenCode ships with two built-in primary agents, "Build" and "Plan", but you can create your own agents with specific instruction, model preferences, and permissions for a particular job.
@@ -365,20 +363,167 @@ These rules only restrict what an agent can invoke automatically. They do not st
 
 ## Context
 
+
 ### What is context?
 
 Context is all the information the model can see when it's generating a response.
 
 The prompt that you enter is only part of the context, and with coding, usually a very small part. When the agent goes about reading files, fetching data from the web, or using tools, it's storing all that data (or sometimes a summary of it) in the context window. 
 
-The "context window" is the amount of tokens a given model can hold in memory. A context window of 1 million tokens can hold roughly 750,000 words of English text, or about 1.5x the length of the entire Lord of the Rings trilogy. That's much more than you'd ever write into a prompt by hand, but not so much when you're trying to shove your entire codebase, documentation, and session history into the model's context.
+The "context window" is the maximum amount of tokens that a given model can process in a single call. A context window of 1 million tokens can hold roughly 750,000 words of English text, or about 1.5x the length of the entire Lord of the Rings trilogy. That's much more than you'd ever write into a prompt by hand, but not so much when you're trying to shove your entire codebase, documentation, and session history into the model's context.
 
 OpenCode's right-hand sidebar shows the current context usage in tokens and as a percentage of the current model's maximum.
 
-If the session's context window is full of irrelevant information, not only will it make your inference slower and more expensive, it can also confuse the model and make it more likely to generate a bad response — when you're explaining a task to a coworker, you don't bring in the story of your latest failed romantic endeavor (I hope). You just give them the details needed for the task at hand. That's also how you should treat your LLM's context.
-
-Each session has its own context window, hence the recommended approach is to use different sessions for different tasks.
-
 
 ### New sessions
+
+If the session's context window is full of irrelevant information, not only will it make your inference slower and more expensive, it can also confuse the model and make it more likely to generate a bad response.
+
+When your current session's context is getting too large, or more importantly, you're noticing that the model is referring back to old irrelevant instructions, assumptions, or data – just start a new session with `/new`.
+
+Use the `/sessions` command to jump back and resume any previous session at any time. Or use the tabs along the top of the TUI.
+
+
+### Token economics
+
+Generally speaking, more tokens mean more cost. And larger context = more input tokens.
+
+Accumulation — each time you send a message, the LLM has to reprocess the entire conversation. It doesn't only process the new message like a human would. If your session already has 100,000 tokens in context, sending 10 more messages in that conversation means at least 1 million input tokens, even if no other tool calls are made.
+
+Caching —  models are stateless, they do not have memory between calls, they process the entire context given to them on each call. The server providing the inference does have memory, before sending the new request to the model if compares the last call with the new call and only ask the model to process what is different. Cache helps reducing the costs a lot.
+
+
+### Ignoring files
+
+Make sure you have a proper `.gitignore` file in place. OpenCode's `read` tool uses `ripgrep` under the hood, which respects `.gitignore` files, so it won't bloat context with directories like `/node_modules`. 
+
+To add or remove additional directories without messing with what you want to track with git, create a `.ignore` file in the root of the project — use `!<dir>/` to re-include a directory in search results, and `<dir>/` to excludes additional directories not mentioned in `.gitignore`.
+
+
+### Lost in the middle
+
+For long prompts (and especially reusable prompt templates), make sure the goal and the key constraints are as easy to find as possible. State them up front, and consider a short reminder at the end when there's a lot of supporting material in the middle.
+
+
+### Compactation
+
+OpenCode automatically compacts the session context as it approaches the context window limit, so you'll likely never hit a "hard stop". You can also trigger it manually with `/compact`.
+
+Compactation is a lossy process — the context window is summarized, the summary is retained and older messages are dropped. Actually, earlier messages remain saved on disk, but the model continues the session using the shorter context. 
+
+You can configure [compactation settings](https://opencode.ai/v2/docs/compaction#settings) in `opencode.jsonc`.
+
+
+### Undo and redo
+
+OpenCode's snapshot capture requires a Git repository and is on a best-effort basis — `/undo` can't reverse all side effects of shell commands, e.g., changes to databases or files outside the working repo, effects on running processes, and network operations. So, it's a convenience, but not a replacement for good Git hygiene and backups.
+
+After running `/undo` and before submitting another prompt, you can use `/redo` to restore the conversation and files to the state that you just rolled back from. Submitting a new prompt makes the undo permanent, so you can no longer redo it.
+
+A quick `/undo` + re-prompt is a lot faster than trying to explain to the AI what went wrong and how to get back on track.
+
+
+### Forking
+
+Another powerful context-manipulation command is `/fork`. It creates a new session with the same context as the current session – while also letting you quickly choose a "fork point" from the recent message history.
+
+The fork separates the conversation, but both sessions share the same working directory. Returning to the original session does not undo file changes made in the fork — you can always `/fork` and instruct the model to copy the files into a new worktree.
+
+
+### Secrets in context
+
+Developer secrets (passwords, API keys, tokens, etc.) can leak into "context" in many ways, not just through committed code.
+
+Giving a remote model access to your plain-text secrets is a BIG risk and should absolutely be avoided.
+
+OpenCode's default permissions allow read for most files, but `.env` files ask for your approval by default — you can still leak secrets by:
+
+  - Pasting API keys directly into the chat
+  - Approving a shell command that prints secret values
+  - Letting logs dump authentication tokens into the terminal
+  - Allowing OpenCode to run a script that accesses other parts of the filesystem
+  - Copying or exporting a contaminated session into another system
+
+Tune your permissions to deny reads of files you use for secrets, for example add this rule to `opencode.jsonc`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    { "action": "read", "resource": "*.secrets", "effect": "deny" },
+  ],
+}
+```
+
+
+## Rules
+
+`AGENTS.md` files are now a standard, agents will automatically load its content into context of every session —every token is a recurring cost, and it competes with your actual prompt for attention, so keep it tightly scoped.
+
+### Multiple AGENTS.md files
+
+Rules on different files are combined, not replaced. For example, you may have:
+
+  - Project-level files:
+    - `AGENTS.md` — root-level rules which are loaded for every new session.
+    - `packages/api/AGENTS.md` — API-specific rules. These are only loaded once the agent successfully reads a file or lists a directory inside `packages/api/`.
+    - `packages/web/AGENTS.md` — web-specific rules. Same, only loaded when using files inside that directory.
+  
+  - Global-level file:
+    - `~/.config/opencode/AGENTS.md` — personal rules applicable to all projects. Things like:
+      "Always leave changes unstaged for my review" 
+      "You can find examples of my writing style in `~/prose`"
+      "When I ask you to undo an AI-written change, and the mistake isn't obvious or already covered in `AGENTS.md`, suggest an `AGENTS.md` edit to prevent the same problem. Always ask permission before making the edit"
+
+Having multiple, scoped files avoid loading context that is not required for the current task — it wouldn't be productive to load a bunch of frontend-specific rules into context when a session only cares about backend code.
+
+### AGENTS.md content
+
+The following sections are normally included:
+
+- Style guide — code patterns that you do and do not like, include examples.
+- Testing guide — how and when to write tests, how to run them, and how to set up dependencies if there are any.
+- Database schema — show the agent where to find the files that help it understand the schema.
+- Project structure — a very high-level overview of the repo so the agent knows where to look for things. Be careful about being too detailed here. The agent is really good at traversing file trees, and an out-of-date summary is worse than none at all. 
+- Git workflow — explain how you want your agent to interact with Git (if at all) when making a change. Maybe this should be in a global `AGENTS.md` since it is a personal preference.
+- Tools / Scripts — what tools to use for specific tasks.
+
+What should not be included here:
+
+  - Don't duplicate what's already in your `README.md` or other documentation. Just tell your agent where to find those files if they're needed.
+  - Don't be redundant; state each rule once with just one or two examples.
+  - Don't put secrets or credentials in here. This file should be committed.
+  - Don't try to teach the model how to write code, it already knows that.
+
+For existing projects, you can use the `/init` command to automatically create an`AGENTS.md` file in the project root and then edit it manually to your liking.
+
+The more specific you can be, the better the agent will comply. Review OpenCode's own [agent.md](https://github.com/anomalyco/opencode/blob/6baad7fc3e15e1ff5859f43de62892052d4e6c32/AGENTS.md) for inspiration.
+
+### AGENTS vs. README
+
+`README.md` is documentation for humans. An agent can read it, but you should only instruct it to read it on an as-needed basis. A `README.md` can be long, include narrative, have badges, screenshots, installation steps, a changelog link and anything else humans need to know at a glance about the project.
+
+`AGENTS.md` is for machines, it is loaded into the system prompt at the start of every single session, so keep it short. 
+
+### Update often
+
+An out-of-date `AGENTS.md` is worse than no `AGENTS.md` at all.
+
+Update it whenever you:
+
+  - Rename or restructure important directories
+  - Change your test/lint/build commands
+  - Add or remove major dependencies
+  - Establish a new convention (or retire an old one)
+  - Notice the agent repeatedly doing something wrong
+
+
+
+
+
+
+
+
+
+
 
