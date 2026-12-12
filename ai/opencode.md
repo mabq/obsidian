@@ -2,19 +2,17 @@
 
 Notes taken from the [Boot.dev](https://www.boot.dev) course.
 
-<!-- --------------------------------------------------------------------------------------------------------------------------------------- -->
-
-## 1. Agent Harness
-
+## Ch1. Agent Harness
 
 ### OpenCode Console
 
-Open [OpenCode Console](https://opencode.ai/console/) and authenticate, then connect the client to to it with `/connect`.
+The OpenCode [console](https://opencode.ai/console/) is where you manage you OpenCode subscription.
 
-Select a model with the `/models` command. The models you see are the ones enabled in the OpenCode console. You can enable free and paid models.
+Authenticate through its website and connect with `/connect`.
 
-Apparently, OpenCode does not do the inference of open models directly, they do the testing of third-party providers and unify all those providers into a single account that measures spending across all models.
+Select a model with `/models` — the models you see are the ones enabled in the OpenCode console. You can enable free and paid models.
 
+OpenCode does not necessarily do the inference of open-weight models themselves. They work as an abstraction layer, so that you don't need to manage many providers, with your OpenCode account you get a single account that measures spending across all models. You pay OpenCode and they pay the actual providers — volume discount allow OpenCode to get better prices from big providers.
 
 ### The Unix Philosophy
 
@@ -27,7 +25,6 @@ Agent-friendly projects have:
 - Well-written code and a sane architecture
 
 Slop goes in, slop comes out!
-
 
 ### OpenCode config
 
@@ -42,7 +39,6 @@ Per-project config files have precedence over the global config file. See [here]
 
 Secrets can be included with substitutions.
 
-
 ###  CLI config
 
 CLI- and TUI-specific preferences are stored in `cli.json`, things like:
@@ -51,14 +47,13 @@ CLI- and TUI-specific preferences are stored in `cli.json`, things like:
 - Diff display
 - Scroll behavior
 
-
 ### Remove server
 
 Run OpenCode server on any machine, access it from any other machine/phone over the internet.
 
 Use Tailscale, instead of the default [Opentunnel](https://opentunnel.xyz/), to only expose the server to your tailnet, not the entire internet.
 
-The server password does not encrypt the connection, Tailscale or Opentunnel do the encryption.
+The server password does not encrypt the connection, Tailscale or Opentunnel do.
 
 Use the following commands to set it up:
 
@@ -86,20 +81,15 @@ opencode pair --url https://<machine-name>.tail3088b1.ts.net
 # - From another CLI: `OPENCODE_PASSWORD='a-long-secret' opencode --server https://nuc-1.tail3088b1.ts.net`
 ```
 
-<!-- --------------------------------------------------------------------------------------------------------------------------------------- -->
 
-## 2. Models and Providers
+## Ch2. Models and Providers
 
-
-### Providers and Models
-
-When you choose a model in OpenCode, you're really choosing a "provider/model" pair — execute `opencode models` to see which ones are available (enabled in the OpenCode Console).
+When you choose a model in OpenCode, you're really choosing a "provider/model" pair — execute `opencode models` to see which ones are available (the list shows the ones enabled in the console).
 
 - The **model** (LLM) determines the raw capability — e.g. `gpt-5`, `claude-sonnet-4-5`, `gemini-3.1-pro`, or `deepseek-v4.1-flash-free`. Different models have different strengths and weaknesses.
 - The **provider** determines the experience around that capability — e.g. authentication, pricing, rate limits, latency, uptime, and privacy promises.
 
 Notice that the same model can be available through several different providers. The company that trained it isn't necessarily the provider you access it through (inference). For example, `anthropic/claude-sonnet-4-5` and `opencode/claude-sonnet-4-5` are both valid provider/model pairs.
-
 
 ### Model costs
 
@@ -112,12 +102,9 @@ When people talk about "AI costs", they usually mean one of two things:
 
 Check OpenCode prices per model in the console.
 
-
 ### Open-Weight models
 
-It's kind of like open-source software... but not quite. The training data and training process can still be private. So, while you can run and fine-tune the model, reproducing it from scratch isn't really possible without the code and data used to train it.
-
-##### What are Weights
+Kind of like open-source software, but not quite. The training data and training process can still be private. So, while you can run and fine-tune the model, reproducing it from scratch isn't really possible without the code and data used to train it.
 
 At a high-level, the process of training a model looks like this:
 
@@ -127,11 +114,9 @@ At a high-level, the process of training a model looks like this:
 
 Then, to use the model, you feed it input text and it generates output based on those learned patterns.
 
-
 ### Self-hosting models
 
-At the moment of writing the main reason to self-host a model is privacy. Purchasing the hardware required to self-host a large model is much more expensive that paying the top tier subscription of the current frontier models.
-
+At the moment of writing the main reason to self-host a model is privacy. Purchasing the hardware required to self-host a large model is much more expensive that paying a top tier subscription of the current frontier models.
 
 ### Reasoning models
 
@@ -145,16 +130,12 @@ Stick with the default variant most of the time. If you need to, you can use `Ct
 
 Some models also offers a "fast mode", which tells the provider to process tokens more quickly, but at a higher price per token.
 
-
 ### Payment strategies
 
 There are really only two ways to pay:
 
-- **Pay-per-token**
-  API access via provider keys and `/connect`. Most cost-effective option for occasional use.
-- **Subscription-based provider access**
-  Subscriptions simplify billing and reduce the chance that you accidentally light a ton of money on fire. These are expensive, so just make sure you put that subscription money to work.
-
+- Pay-per-token —  API access via provider keys and `/connect`. Most cost-effective option for occasional use.
+- Subscription-based provider access — subscriptions simplify billing and reduce the chance that you accidentally light a ton of money on fire. These are expensive, so just make sure you put that subscription money to work.
 
 ### Cost effectiveness
 
@@ -164,25 +145,21 @@ OpenCode's right sidebar shows you the session's context side and estimated toke
 
 You pay for tokens, not time. OpenCode may spend a lot of time running local tools, these actions do not affect the inference bill.
 
-<!-- --------------------------------------------------------------------------------------------------------------------------------------- -->
 
-## 3. Tools
-
+## Ch3. Tools
 
 ### Tools
 
-A model is just text-in and text-out. The agent harness is what provides the tools to make stuff happen (`read`, `edit`, etc.). It tells the model which tools are available, what each one does, and what arguments each accepts.
+A model is a mathematical function that only accepts text as input and only produces text as output. The agent harness is what actually make stuff happen via tool calls (`read`, `edit`, `fetch`, etc.). It tells the model which tools are available, what each one does, and what arguments each accepts.
 
 The model generates a tool call (a structured request naming the tool and supplying its arguments), the agent parses that request, calls the tool, and adds the contents of the file that it read back into the model's context. The model can then use that information to respond to you or choose another tool call.
 
 > [!note]
 > The term "agent" (alone) refers to both, the combination of the model and agent harness.
 
-
 ### Builtin tools
 
 Good agent harnesses include all the tools required to code. No need to install them yourself.
-
 
 ### Specialized tools
 
@@ -193,16 +170,15 @@ Agent builtin tools are specifically designed for agent workflow, specialized to
 - They let you control permissions more tightly.
 
 For example:
-- `webfetch` has the following advantages (over `curl`):
-  - Can convert HTML responses into Markdown, which is much more token-efficient.
+- `webfetch` has the following advantages (over tools like `curl`):
+  - Converts HTML responses into Markdown (a much more token-efficient format).
   - Is permission-aware.
   - Has built-in timeouts and size guards.
-- `grep` (the agent builtin) has the following advantages (over `ripgrep`):
+- `grep` (the agent builtin) has the following advantages (over tools like `ripgrep`):
   - Is permission-aware and workspace-aware.
   - Returns results in a shape that's better for the model.
 
-Note that under the hood, tools like `ripgrep` are still being used by the agent, is just that specialized tools act like wrappers to adapt input/output to better suit agent workflow.
-
+Under the hood, tools like `ripgrep` are still being used by the agent, is just that specialized tools act like wrappers to adapt input/output to better suit agent workflow.
 
 ### Custom tools
 
@@ -212,13 +188,11 @@ Custom tools extend the ability of the agent to perform actions that are project
 
 Defining a new tool for a project/repo just means adding a small plugin file under `.opencode/plugins/`.
 
-
 ### Create a custom tool
 
 Tools (and the plugins that define them) can be project-specific (`.opencode/plugins/`) or apply to all your personal projects (`~/.config/opencode/plugins/`).
 
 Opencode prefers Typescript for plugins. See how to create a plugin [here](https://www.boot.dev/lessons/8d8e80aa-2598-40ff-9659-3e2553025c14).
-
 
 ### Tool permissions
 
@@ -231,27 +205,22 @@ Each rule matches an `action` and a `resource`. A resource can be a path, comman
 
 Rules are evaluated in order, and the last matching rule wins, so put broad defaults first and narrow exceptions later.
 
-
 ### Sandboxing
 
 Useful when you're running unfamiliar code or dependency install scripts, working near sensitive data, or letting an agent run more autonomously with fewer approval prompts.
 
 Use a separate machine, a dedicated virtual machine locally or in the cloud, or a Docker container/Docker sandbox. Keep in mind that a container can still change a host folder that you mount with write access, credentials and network access can also let code inside the sandbox affect systems outside it.
 
-<!-- --------------------------------------------------------------------------------------------------------------------------------------- -->
-
-## 4. Prompting
-
+## Ch4. Prompting
 
 ### Prompting
 
-Good prompting is all about meaningful context — treat the agent like a human, the more details and data you provide about a problem or a goal, the easier it will be for it to help you.
+Good prompting is all about meaningful context — treat the agent like a human, the more meaningful details and data you provide about a problem or a goal, the easier it will be for it to help you.
 
 - Be specific (you need strong technical skills to be able to do this)
 - Define constraints
 - Describe edge cases
 - Provide validation instructions
-
 
 ### Plan agent
 
@@ -260,28 +229,23 @@ In Opencode you can toggle between build mode and plan mode with `Shift+Tab`.
 - If you're confident about what you want, stay in build mode but force the agent to write a plan, then review it and clarify any points before it implements.
 - If you're not confident about what you want, force the agent to ask you clarifying questions before it proposes a plan. Making the agent ask you questions is one of the best "productivity hacks", particularly when you're feeling blocked on a task. Agents are much better at helping you brainstorm and clarify your ideas, than they are at producing creative ideas on their own.
 
-
 ### Canceling
 
 Press `Esc` twice to cancel the current work — canceling preserves the conversation context and doesn't undo changes already made.
-
 
 ### Steering
 
 Press `Enter` to send a steering message that changes the work in flight. This is the default behavior.
 
-
 ### Queueing
 
 Press `Ctrl-x` + `Enter` to queue a new message, the agent waits until the current work is done, then sends the queued message.
-
 
 ### The prompt box
 
 Use `@` to select a text file, that saves the model from having to request a read-file tool call (large files can be truncated).
 
 Start the prompt with `!` to run a simple shell command — no interactive commands.
-
 
 ### Prompt examples
 
@@ -296,18 +260,16 @@ Some tips:
 - Point the AI to existing patterns — tell it where to look for similar patterns.
 - Break massive tasks into smaller steps.
 
-
 ### Speech to text
 
 Talking is easier and faster than typing. Use speech-to-text tools to be able to provide more detailed prompts.
 
 
-## Agents
+## Ch5. Agents
 
 The word "agent" is an incredible overloaded term. OpenCode is a coding agent, the assistants inside it are also called agents.
 
-OpenCode ships with two built-in primary agents, "Build" and "Plan", but you can create your own agents with specific instruction, model preferences, and permissions for a particular job.
-
+OpenCode ships with two built-in primary agents, "Build" and "Plan", but you can create your own agents with specific instructions, model preferences, and permissions for a particular job.
 
 ### Temperature
 
@@ -317,7 +279,6 @@ Nearly all LLM providers support settings that control the model's behavior outs
 - Higher temperature (closer to `1.0`) means more variety and "creativity" (scare quotes intended),  less control over the output.
 
 Use the defaults unless you have a clear problem that's best addressed by changing temperature.
-
 
 ### Custom agents
 
@@ -331,13 +292,11 @@ Switch between available agents with `Ctrl + Tab` — new agents should appear a
 
 Review the lesson to see how to create a reviewing-only agent.
 
-
 ### Max steps
 
 Limit the agent's ability to spin its wheels with the `steps` setting. Each step is one model response, which can include multiple tool calls. The results of those calls feed into the next step. On the final step, OpenCode disables tool calls and asks the model to summarize.
 
 Can be very useful when you're building an automated pipeline that uses an agent, with something like `opencode run`.
-
 
 ### Subagents
 
@@ -353,7 +312,6 @@ Subagents can also be cost-efficient because the isolated session can use a diff
 
 Subagents are mostly called autonomously by your primary agent, just like any other tool. However, you can also invoke them manually with the `@` symbol, for example `@explore go find all the files related to authentication and summarize their contents for me`.
 
-
 ### Task permissions
 
 Just because a subagent exists doesn't mean every agent should be allowed to invoke it. You can control that with [subagent permission rules](https://opencode.ai/v2/docs/agents#permissions).
@@ -361,8 +319,7 @@ Just because a subagent exists doesn't mean every agent should be allowed to inv
 These rules only restrict what an agent can invoke automatically. They do not stop you from manually invoking a subagent directly through the UI.
 
 
-## Context
-
+## Ch6. Context
 
 ### What is context?
 
@@ -374,7 +331,6 @@ The "context window" is the maximum amount of tokens that a given model can proc
 
 OpenCode's right-hand sidebar shows the current context usage in tokens and as a percentage of the current model's maximum.
 
-
 ### New sessions
 
 If the session's context window is full of irrelevant information, not only will it make your inference slower and more expensive, it can also confuse the model and make it more likely to generate a bad response.
@@ -382,7 +338,6 @@ If the session's context window is full of irrelevant information, not only will
 When your current session's context is getting too large, or more importantly, you're noticing that the model is referring back to old irrelevant instructions, assumptions, or data – just start a new session with `/new`.
 
 Use the `/sessions` command to jump back and resume any previous session at any time. Or use the tabs along the top of the TUI.
-
 
 ### Token economics
 
@@ -392,18 +347,15 @@ Accumulation — each time you send a message, the LLM has to reprocess the enti
 
 Caching —  models are stateless, they do not have memory between calls, they process the entire context given to them on each call. The server providing the inference does have memory, before sending the new request to the model if compares the last call with the new call and only ask the model to process what is different. Cache helps reducing the costs a lot.
 
-
 ### Ignoring files
 
 Make sure you have a proper `.gitignore` file in place. OpenCode's `read` tool uses `ripgrep` under the hood, which respects `.gitignore` files, so it won't bloat context with directories like `/node_modules`. 
 
 To add or remove additional directories without messing with what you want to track with git, create a `.ignore` file in the root of the project — use `!<dir>/` to re-include a directory in search results, and `<dir>/` to excludes additional directories not mentioned in `.gitignore`.
 
-
 ### Lost in the middle
 
 For long prompts (and especially reusable prompt templates), make sure the goal and the key constraints are as easy to find as possible. State them up front, and consider a short reminder at the end when there's a lot of supporting material in the middle.
-
 
 ### Compactation
 
@@ -413,7 +365,6 @@ Compactation is a lossy process — the context window is summarized, the summar
 
 You can configure [compactation settings](https://opencode.ai/v2/docs/compaction#settings) in `opencode.jsonc`.
 
-
 ### Undo and redo
 
 OpenCode's snapshot capture requires a Git repository and is on a best-effort basis — `/undo` can't reverse all side effects of shell commands, e.g., changes to databases or files outside the working repo, effects on running processes, and network operations. So, it's a convenience, but not a replacement for good Git hygiene and backups.
@@ -422,13 +373,11 @@ After running `/undo` and before submitting another prompt, you can use `/redo` 
 
 A quick `/undo` + re-prompt is a lot faster than trying to explain to the AI what went wrong and how to get back on track.
 
-
 ### Forking
 
 Another powerful context-manipulation command is `/fork`. It creates a new session with the same context as the current session – while also letting you quickly choose a "fork point" from the recent message history.
 
 The fork separates the conversation, but both sessions share the same working directory. Returning to the original session does not undo file changes made in the fork — you can always `/fork` and instruct the model to copy the files into a new worktree.
-
 
 ### Secrets in context
 
@@ -456,7 +405,7 @@ Tune your permissions to deny reads of files you use for secrets, for example ad
 ```
 
 
-## Rules
+## Ch7. Rules
 
 `AGENTS.md` files are now a standard, agents will automatically load its content into context of every session —every token is a recurring cost, and it competes with your actual prompt for attention, so keep it tightly scoped.
 
@@ -488,7 +437,7 @@ The following sections are normally included:
 - Git workflow — explain how you want your agent to interact with Git (if at all) when making a change. Maybe this should be in a global `AGENTS.md` since it is a personal preference.
 - Tools / Scripts — what tools to use for specific tasks.
 
-What should not be included here:
+What should not be included:
 
   - Don't duplicate what's already in your `README.md` or other documentation. Just tell your agent where to find those files if they're needed.
   - Don't be redundant; state each rule once with just one or two examples.
@@ -499,7 +448,7 @@ For existing projects, you can use the `/init` command to automatically create a
 
 The more specific you can be, the better the agent will comply. Review OpenCode's own [agent.md](https://github.com/anomalyco/opencode/blob/6baad7fc3e15e1ff5859f43de62892052d4e6c32/AGENTS.md) for inspiration.
 
-### AGENTS vs. README
+### AGENTS.md vs. README.md
 
 `README.md` is documentation for humans. An agent can read it, but you should only instruct it to read it on an as-needed basis. A `README.md` can be long, include narrative, have badges, screenshots, installation steps, a changelog link and anything else humans need to know at a glance about the project.
 
@@ -517,6 +466,59 @@ Update it whenever you:
   - Establish a new convention (or retire an old one)
   - Notice the agent repeatedly doing something wrong
 
+## Ch8. Feedback loops
+
+Feedback loops are what makes agents useful — a feedback loop is simple:
+
+  1. Make a change
+  2. Run some kind of check — unit tests, integration tests, formatters, linters, type checkers, compilers, etc.
+  3. Inspect the results of that check — agents work best when the check result is easily structured in text, e.g. pass/fail + reason.
+  4. Repeat — iterate on the feedback of the last action
+
+Great feedback loops do two things:
+
+  1. Catch bad changes quickly (before the agent builds on top of them)
+  2. Give the agent precise feedback about what failed so it can make a fix without guessing
+
+### Static Typing
+
+Statically typed languages allow the model to detect any issue the instant it happens, rather than letting bad assumptions compound across a dozen files. Static analysis can immediately tell the model that it:
+
+  - Called a function with the wrong arguments
+  - Returned a value of the wrong type from a function
+  - Accessed a field that doesn't exist
+  - Broke an interface contract somewhere downstream
+
+### Automatic formatting
+
+Always use a code formatter — it reduces token spending and meaningless diffs.
+
+- [oxfmt](https://oxc.rs/docs/guide/usage/formatter.html) for JavaScript/TypeScript, HTML, CSS, Markdown, and more
+- [ruff](https://docs.astral.sh/ruff/) for Python
+- [gofmt](https://pkg.go.dev/cmd/gofmt) for Go
+
+Make formatting and linting deterministic at the project level, so it doesn't depend on who or what edited the file:
+
+  - A shared config file in the repo (`biome.json`, `rustfmt.toml`)
+  - A pre-commit hook or CI check (`biome check`, `cargo fmt --check`, `cargo clippy`)
+  - Tell your agent (via `AGENTS.md`) to make formatting changes only as a last step, after all the logic changes are done. This will make things faster.
+
+With that in place, the code comes out consistent whether you, an agent, or a teammate wrote it, and the editor setup is just a convenience on top.
+
+### Tests
+
+Linters and type checks tell the agent whether the code is structurally valid. Tests tell it whether the code does the right thing. There are two types of tests, generally speaking:
+
+  - [Unit tests](https://dave.cheney.net/2019/05/07/prefer-table-driven-tests) for fast, local correctness checks
+  - [Integration tests](https://en.wikipedia.org/wiki/Integration_testing) for realistic end-to-end behavior
+
+If your agent keeps "fixing" one bug while creating another, that's a strong signal that your test coverage is too thin or your test loop is too slow. When the agent can run `go test ./...` or `pytest` after every change and get an immediate PASS/FAIL, it self-corrects much more reliably.
+
+### AI and Test economics
+
+AI can help you increase test coverage at no extra cost, just keep in mind that redundant, brittle, or meaningless tests do not add any value. Good tests communicate expected behavior.
+
+Also note that keeping tests for sections of the code that change often may slow you down without providing any value at all.
 
 
 
