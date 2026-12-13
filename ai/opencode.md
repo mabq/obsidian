@@ -325,7 +325,9 @@ These rules only restrict what an agent can invoke automatically. They do not st
 
 Context is all the information the model can see when it's generating a response.
 
-The prompt that you enter is only part of the context, and with coding, usually a very small part. When the agent goes about reading files, fetching data from the web, or using tools, it's storing all that data (or sometimes a summary of it) in the context window. 
+> The prompt that you enter is only part of the context, and with coding, usually a very small part.
+
+When the agent goes about reading files, fetching data from the web, or using tools, it's storing all that data (or sometimes a summary of it) in the context window. 
 
 The "context window" is the maximum amount of tokens that a given model can process in a single call. A context window of 1 million tokens can hold roughly 750,000 words of English text, or about 1.5x the length of the entire Lord of the Rings trilogy. That's much more than you'd ever write into a prompt by hand, but not so much when you're trying to shove your entire codebase, documentation, and session history into the model's context.
 
@@ -333,7 +335,7 @@ OpenCode's right-hand sidebar shows the current context usage in tokens and as a
 
 ### New sessions
 
-If the session's context window is full of irrelevant information, not only will it make your inference slower and more expensive, it can also confuse the model and make it more likely to generate a bad response.
+> If the session's context window is full of irrelevant information, not only will it make your inference slower and more expensive, it can also confuse the model and make it more likely to generate a bad response.
 
 When your current session's context is getting too large, or more importantly, you're noticing that the model is referring back to old irrelevant instructions, assumptions, or data – just start a new session with `/new`.
 
@@ -345,7 +347,9 @@ Generally speaking, more tokens mean more cost. And larger context = more input 
 
 Accumulation — each time you send a message, the LLM has to reprocess the entire conversation. It doesn't only process the new message like a human would. If your session already has 100,000 tokens in context, sending 10 more messages in that conversation means at least 1 million input tokens, even if no other tool calls are made.
 
-Caching —  models are stateless, they do not have memory between calls, they process the entire context given to them on each call. The server providing the inference does have memory, before sending the new request to the model if compares the last call with the new call and only ask the model to process what is different. Cache helps reducing the costs a lot.
+> Models are stateless, they do not have memory between calls, they process the entire context given to them on each call.
+
+Caching — the inference server keeps previously computed Key and Value numbers in GPU memory keyed by the sequence of tokens that produced them. When your next request arrives with the same starting tokens, the inference server looks up the matching prefix, injects the stored Key/Value tensors directly into the attention layers, and only runs Prefill on the new tokens at the end.
 
 ### Ignoring files
 
@@ -405,28 +409,25 @@ Tune your permissions to deny reads of files you use for secrets, for example ad
 ```
 
 
-## Ch7. Rules
+## Ch7. Rules (AGENTS.md)
 
-`AGENTS.md` files are now a standard, agents will automatically load its content into context of every session —every token is a recurring cost, and it competes with your actual prompt for attention, so keep it tightly scoped.
+All coding agents add the content of `AGENTS.md` files automatically to the context of every new session — keep the content of these files short, remember that every token is a recurring cost, and it competes with your actual prompt for attention.
 
-### Multiple AGENTS.md files
+### Scope
 
-Rules on different files are combined, not replaced. For example, you may have:
+Rules on different files are combined, not replaced. For example, say you have the following files:
 
-  - Project-level files:
-    - `AGENTS.md` — root-level rules which are loaded for every new session.
+  - Project-level
+    - `AGENTS.md` — project root-level rules which are loaded for every new session.
     - `packages/api/AGENTS.md` — API-specific rules. These are only loaded once the agent successfully reads a file or lists a directory inside `packages/api/`.
-    - `packages/web/AGENTS.md` — web-specific rules. Same, only loaded when using files inside that directory.
+    - `packages/web/AGENTS.md` — web-specific rules, only loaded when using files inside that directory.
   
-  - Global-level file:
-    - `~/.config/opencode/AGENTS.md` — personal rules applicable to all projects. Things like:
-      "Always leave changes unstaged for my review" 
-      "You can find examples of my writing style in `~/prose`"
-      "When I ask you to undo an AI-written change, and the mistake isn't obvious or already covered in `AGENTS.md`, suggest an `AGENTS.md` edit to prevent the same problem. Always ask permission before making the edit"
+  - Global
+    - `~/.config/opencode/AGENTS.md` — personal rules applicable to all projects. Things like "Always leave changes unstaged for my review"  or  "You can find examples of my writing style in `~/prose`".
 
-Having multiple, scoped files avoid loading context that is not required for the current task — it wouldn't be productive to load a bunch of frontend-specific rules into context when a session only cares about backend code.
+Having multiple scoped files avoid loading context that is not required for the current task — it will not only increase costs, but also confuse the agent with unnecessary information.
 
-### AGENTS.md content
+### File content
 
 The following sections are normally included:
 
@@ -468,7 +469,7 @@ Update it whenever you:
 
 ## Ch8. Feedback loops
 
-Feedback loops are what makes agents useful — a feedback loop is simple:
+Feedback loops are simple, yet they are what make agents so useful:
 
   1. Make a change
   2. Run some kind of check — unit tests, integration tests, formatters, linters, type checkers, compilers, etc.
@@ -521,11 +522,82 @@ AI can help you increase test coverage at no extra cost, just keep in mind that 
 Also note that keeping tests for sections of the code that change often may slow you down without providing any value at all.
 
 
+## Ch9. Skills
 
+The purpose of skill files is to save you from typing the same prompt over and over again. Skills are only loaded when required — invoked automatically by the agent or manually by the user.
 
+A [skill](https://opencode.ai/v2/docs/skills) is just a directory with a markdown file that has a YAML frontmatter at the top. Skills are stored in:
 
+  - Project-specific skills: `.agents/skills/<name>/SKILL.md`
+  - Global (personal) skills: `~/.agents/skills/<name>/SKILL.md`
 
+    **Note:** The directory `<name>` determines the skill's ID; its frontmatter name is just a display label. Keep them the same to avoid confusion.
 
+For example, a skill called `talk-to-database` could tell the agent how to connect to the production database safely (and in read-only mode) so that it can answer questions about the data without having to re-explain all the steps specific to that given setup each time. See a example skill [here](https://www.boot.dev/lessons/25abb859-dfa4-4346-b0b6-60551ab35de6). 
 
+### Using skills
 
+OpenCode exposes skills through the native `skill` tool —  meaning that your agent can see which skills are available and choose one automatically when it fits the task.
 
+You can also invoke a skill manually — e.g. `@pull-request` for a skill at `.agents/skills/pull-request/SKILL.md`.
+
+You can also use `/skills` to open a searchable list of skills if you can't remember the exact name.
+
+### Skill permissions
+
+Just like tools, skill permissions can be controlled via `opencode.jsonc` — same modes (`allow`, `ask` and `deny`) and wildcard rules.
+
+### Composable skills
+
+Simpler / single-purposed skills can be called directly or composed to form more complex sequences. Each skill file should focus on one thing and do that thing well.
+
+### Skill, Tool, or Agent?
+
+  1. A tool is mostly custom code with defined inputs and outputs.
+  2. A skill is mostly a custom prompt with some optional assets on disk.
+  3. An agent is mostly a "mode of operation" that uses tools and skills with a specific set of permissions and settings.
+
+### Custom commands
+
+Custom commands are like prompt templates that only you (the user) can call.
+
+Stored in `.opencode/commands/<name>.md` — invoked with `/<name> [arguments]`.
+
+It works like a template because inside the file you can use:
+
+  - Positional arguments like `$1`, `$2`, and `$ARGUMENTS` — these are replaced by whatever you type after the command when calling it.
+  - Shell output injection — these are replaced by whatever the command returns.
+	```
+	!`<command>`
+	```
+
+NOTE: File references, like `@path/to/file`, do not work in a command prompt.
+
+---
+
+Sí, lo estás entendiendo bien. Lo que describes se conoce como "context engineering "y es hoy una de las habilidades centrales al trabajar con agentes. Tu intuición del balance es correcta, pero conviene afinarla en algunos puntos.
+
+**El problema tiene dos lados:**
+
+  - Poca información: el agente asume, inventa APIs, ignora convenciones del proyecto o reimplementa algo que ya existe.
+  - Demasiada información o información irrelevante: el contexto es finito, y además el rendimiento tiende a degradarse a medida que se llena (el modelo "pierde" detalles, se distrae con ruido, mezcla instrucciones viejas con nuevas). Más contexto no es siempre mejor; lo que importa es la relevancia y densidad.
+
+Un matiz importante: no se trata solo de "darle información al agente", sino también de decidir cuándo y cómo la obtiene. Los agentes pueden explorar el repo por su cuenta (leer archivos, hacer grep). A menudo es mejor darle un buen punto de partida y buenas reglas que volcarle todo de antemano.
+
+**Cómo se traduce esto en herramientas como OpenCode**
+
+Los mecanismos suelen ser de este tipo:
+
+  1. Archivo de reglas del proyecto (tipo `AGENTS.md`) — contexto persistente que se carga siempre. Convenciones, comandos de build/test, arquitectura general. Debe ser corto y de alto valor, porque cuesta tokens en cada conversación.
+  2. Referencias a archivos concretos (con `@archivo` o similar) — contexto puntual y dirigido para la tarea actual.
+  3. Agentes/subagentes especializados — cada uno con su propio contexto y su propio prompt. Sirven para aislar tareas y evitar que una tarea "contamine" a otra.
+  4. Comandos personalizados y skills — instrucciones reutilizables que se cargan solo cuando se necesitan, en vez de estar siempre presentes.
+  5. Gestión de sesiones y compactación — empezar sesiones nuevas para tareas distintas, o resumir/compactar cuando la conversación se alarga.
+  6. Modos plan vs. build — separar la fase de analizar y planear de la de escribir código ayuda a que el contexto de cada fase sea más limpio.
+  7. MCP y herramientas — ojo, cada herramienta conectada también consume contexto (sus descripciones), así que conectar muchas tiene un costo.
+
+Un principio práctico: pensar en capas según la frecuencia de uso. Lo que siempre aplica va en las reglas del proyecto; lo que aplica a ciertas tareas va en comandos/skills; lo que aplica solo a esta tarea va en la conversación o en referencias puntuales.
+
+Dos cosas más que suelen pasar desapercibidas — la calidad de la especificación importa tanto como el contexto: criterios claros de "terminado", ejemplos y tests que el agente pueda ejecutar para verificar su propio trabajo.
+
+Reiniciar o dividir tareas a tiempo suele ser mejor que insistir en una sesión larga y saturada.

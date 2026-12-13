@@ -186,6 +186,7 @@
   },
   "active": "97fb3f902ea0915f",
   "lastOpenFiles": [
+    "Untitled.md",
     "ai/opencode.md",
     "ai/inference.md",
     "linux/omarchy.md",
@@ -214,7 +215,6 @@
     "programs/bitwarden.md",
     "programs/age.md",
     "nix/nixos-installation-basic.md",
-    "nix/nix-explanations.md",
     "nix/mynix/pages",
     "nix/mynix",
     "programs",
