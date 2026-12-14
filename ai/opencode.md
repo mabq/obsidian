@@ -573,6 +573,48 @@ It works like a template because inside the file you can use:
 
 NOTE: File references, like `@path/to/file`, do not work in a command prompt.
 
+## Ch10. MCP
+
+[MCP](https://modelcontextprotocol.io/docs/getting-started/intro), or Model Context Protocol, is an open standard for systems (usually web APIs, but not necessarily) to expose tools, prompts, and data to AI agents.
+
+An MCP server is not just a prompt. It's more like an external tool provider. So instead of having to write 17 custom tools to integrate with the Stripe API, Stripe exposes a publicly hosted MCP server. You connect to it once, and you get all those tools through a standardized interface.
+
+Use MCP when the agent needs access to a live service or data. Use a skill when it needs to know how to do a task well.
+
+There are three main components to an MCP system:
+
+  - MCP Host — the AI application that coordinates and manages one or multiple MCP clients
+  - MCP Client — a component that maintains a connection to an MCP server and obtains context from the server for the MCP host to use
+  - MCP Server — a program that provides context to MCP clients
+
+As a user, the "MCP Host" and "MCP Client" kinda feel like the same thing. For example, in OpenCode, OpenCode itself is the "MCP Host", and as you add new MCP server connections, OpenCode creates a new dedicated "MCP Client" for each one.
+
+### Communication protocols
+
+MCP servers can run locally or remtely. For local connections, stdio direct process transport is used for maximum performance. For remote connections, streamable HTTP is used.
+
+As far as the actual data format being sent on those transports, MCP uses JSON-RPC 2.0. It's a simple JSON-based protocol that feels more like function calls than an HTTP "REST" API.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ---
 
 Sí, lo estás entendiendo bien. Lo que describes se conoce como "context engineering "y es hoy una de las habilidades centrales al trabajar con agentes. Tu intuición del balance es correcta, pero conviene afinarla en algunos puntos.
