@@ -573,27 +573,67 @@ It works like a template because inside the file you can use:
 
 NOTE: File references, like `@path/to/file`, do not work in a command prompt.
 
-## Ch10. MCP
+## Ch10. Model Context Protocol
 
-[MCP](https://modelcontextprotocol.io/docs/getting-started/intro), or Model Context Protocol, is an open standard for systems (usually web APIs, but not necessarily) to expose tools, prompts, and data to AI agents.
+[MCP](https://modelcontextprotocol.io/docs/getting-started/intro) is a protocol, a shared set of rules for how an AI application asks an external service for things. It standardizes how clients access external tools, prompts, and resources, so any MCP-compatible client can talk to any MCP server the same way.
 
-An MCP server is not just a prompt. It's more like an external tool provider. So instead of having to write 17 custom tools to integrate with the Stripe API, Stripe exposes a publicly hosted MCP server. You connect to it once, and you get all those tools through a standardized interface.
+Essentially, a MCP Server offers an agent:
 
-Use MCP when the agent needs access to a live service or data. Use a skill when it needs to know how to do a task well.
+  - Tools — actions that the agent can execute. E.g. "create a calendar event", "search a database", or "send a message." Each tool comes with a name, a description, and the parameters it accepts, so that the model knows when and how to use it.
+  - Resources — data that the agent can read as context. E.g. files, documents, database records, or API responses.
+  - Prompts — predefined instruction templates that the server offers for common workflows. E.g. "summarize this ticket" or "review this pull request".
+  
+#### MCP architecture
 
 There are three main components to an MCP system:
 
-  - MCP Host — the AI application that coordinates and manages one or multiple MCP clients
-  - MCP Client — a component that maintains a connection to an MCP server and obtains context from the server for the MCP host to use
-  - MCP Server — a program that provides context to MCP clients
+  - MCP Host — the AI application coordinating everything. OpenCode is this.
+  - MCP Client — a component the host creates to maintain one connection to one server. OpenCode creates a dedicated client for each MCP server you add.
+  - MCP Server — the program that actually provides the tools, such as Stripe's hosted server.
 
-As a user, the "MCP Host" and "MCP Client" kinda feel like the same thing. For example, in OpenCode, OpenCode itself is the "MCP Host", and as you add new MCP server connections, OpenCode creates a new dedicated "MCP Client" for each one.
+So when a tool is called, the host uses the relevant client, which sends a JSON-RPC message over [stdio](https://en.wikipedia.org/wiki/Standard_streams) (local) or [streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) (remote) to the server. The server runs the tool and returns the result.
 
-### Communication protocols
+#### MCPs vs. APIs
 
-MCP servers can run locally or remtely. For local connections, stdio direct process transport is used for maximum performance. For remote connections, streamable HTTP is used.
+A traditional API is designed to be used by a programmer, it has its own documentation, endpoints, and authentication format, and someone must write specific code to connect to it. An MCP server on the other hand is designed to be used by an AI model.
 
-As far as the actual data format being sent on those transports, MCP uses JSON-RPC 2.0. It's a simple JSON-based protocol that feels more like function calls than an HTTP "REST" API.
+The main differences are:
+
+  - Automatic discovery — the agent asks the MCP server, "What can you do?" and receives a list of tools with natural-language descriptions. With a traditional API, someone would have to read the documentation and program each call.
+  - Standard format — all MCP servers use the same protocol, so a client that knows how to connect to one can connect to any of them.
+  - MCPs are designed for model decision-making — tool descriptions are written in a way that helps the model understand when to use them.
+
+> An MCP server typically does not replace the API; rather, it wraps it. Internally, the MCP server continues to call the API. MCP serves as the layer that makes it "understandable" for agents.
+
+### Configure MCP
+
+[Configure MCP servers](https://opencode.ai/docs/mcp-servers/) in your OpenCode config:
+
+  - Project-level — `opencode.jsonc` (in the project root)
+  - Global: `~/.config/opencode/opencode.jsonc`
+  
+> MCP tools consume model context, so add only the servers you need.
+
+### OAuth
+
+Most remote MCP servers require authentication of some sort. OpenCode supports two forms of authentication:
+
+  - [API-key-style](https://en.wikipedia.org/wiki/API_key) auth through custom headers.
+  - [OAuth flows](https://oauth.net/2/) that OpenCode can kick off and manage.
+
+When the server reports that it needs authentication, start the sign-in flow with `/mcps` or with `opencode mcp auth <name>`. Open the authorization URL it gives you in a browser.
+
+**OpenCode** stores the resulting credentials outside your project configuration. You shouldn't need to manage that storage directly. Use `opencode mcp logout <name>` when you want to remove credentials.
+
+If the MCP server doesn't support [Dynamic Client Registration](https://oauth.net/2/dynamic-client-registration/) (e.g. GitHub), you need to manually register and provide a client ID and secret in the config — keep secrets out of the config file with `{env:SOME_VAR}`. For more information see the provided example.
+
+#### CLI commands
+
+If you're having trouble with authentication, here are a few of the commands that can help you debug:
+
+  - `opencode mcp list` — list all servers and their authorization status
+  - `opencode mcp auth <name>` — authenticate with an MCP server.
+  - `opencode mcp logout <name>` — remove stored credentials.
 
 
 
@@ -615,31 +655,7 @@ As far as the actual data format being sent on those transports, MCP uses JSON-R
 
 
 
----
 
-Sí, lo estás entendiendo bien. Lo que describes se conoce como "context engineering "y es hoy una de las habilidades centrales al trabajar con agentes. Tu intuición del balance es correcta, pero conviene afinarla en algunos puntos.
 
-**El problema tiene dos lados:**
 
-  - Poca información: el agente asume, inventa APIs, ignora convenciones del proyecto o reimplementa algo que ya existe.
-  - Demasiada información o información irrelevante: el contexto es finito, y además el rendimiento tiende a degradarse a medida que se llena (el modelo "pierde" detalles, se distrae con ruido, mezcla instrucciones viejas con nuevas). Más contexto no es siempre mejor; lo que importa es la relevancia y densidad.
 
-Un matiz importante: no se trata solo de "darle información al agente", sino también de decidir cuándo y cómo la obtiene. Los agentes pueden explorar el repo por su cuenta (leer archivos, hacer grep). A menudo es mejor darle un buen punto de partida y buenas reglas que volcarle todo de antemano.
-
-**Cómo se traduce esto en herramientas como OpenCode**
-
-Los mecanismos suelen ser de este tipo:
-
-  1. Archivo de reglas del proyecto (tipo `AGENTS.md`) — contexto persistente que se carga siempre. Convenciones, comandos de build/test, arquitectura general. Debe ser corto y de alto valor, porque cuesta tokens en cada conversación.
-  2. Referencias a archivos concretos (con `@archivo` o similar) — contexto puntual y dirigido para la tarea actual.
-  3. Agentes/subagentes especializados — cada uno con su propio contexto y su propio prompt. Sirven para aislar tareas y evitar que una tarea "contamine" a otra.
-  4. Comandos personalizados y skills — instrucciones reutilizables que se cargan solo cuando se necesitan, en vez de estar siempre presentes.
-  5. Gestión de sesiones y compactación — empezar sesiones nuevas para tareas distintas, o resumir/compactar cuando la conversación se alarga.
-  6. Modos plan vs. build — separar la fase de analizar y planear de la de escribir código ayuda a que el contexto de cada fase sea más limpio.
-  7. MCP y herramientas — ojo, cada herramienta conectada también consume contexto (sus descripciones), así que conectar muchas tiene un costo.
-
-Un principio práctico: pensar en capas según la frecuencia de uso. Lo que siempre aplica va en las reglas del proyecto; lo que aplica a ciertas tareas va en comandos/skills; lo que aplica solo a esta tarea va en la conversación o en referencias puntuales.
-
-Dos cosas más que suelen pasar desapercibidas — la calidad de la especificación importa tanto como el contexto: criterios claros de "terminado", ejemplos y tests que el agente pueda ejecutar para verificar su propio trabajo.
-
-Reiniciar o dividir tareas a tiempo suele ser mejor que insistir en una sesión larga y saturada.

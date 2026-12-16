@@ -14,11 +14,25 @@
               "type": "markdown",
               "state": {
                 "file": "ai/opencode.md",
-                "mode": "source",
+                "mode": "preview",
                 "source": true
               },
               "icon": "lucide-file",
               "title": "opencode"
+            }
+          },
+          {
+            "id": "80686707bd06d8b6",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "ai/opencode-sp.md",
+                "mode": "source",
+                "source": true
+              },
+              "icon": "lucide-file",
+              "title": "opencode-sp"
             }
           }
         ]
@@ -186,8 +200,9 @@
   },
   "active": "97fb3f902ea0915f",
   "lastOpenFiles": [
-    "Untitled.md",
+    "ai/opencode-sp.md",
     "ai/opencode.md",
+    "Untitled.md",
     "ai/inference.md",
     "linux/omarchy.md",
     "hardware/monitors.md",
@@ -214,7 +229,6 @@
     "programs/sops.md",
     "programs/bitwarden.md",
     "programs/age.md",
-    "nix/nixos-installation-basic.md",
     "nix/mynix/pages",
     "nix/mynix",
     "programs",
