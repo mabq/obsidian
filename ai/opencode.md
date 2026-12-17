@@ -573,16 +573,14 @@ It works like a template because inside the file you can use:
 
 NOTE: File references, like `@path/to/file`, do not work in a command prompt.
 
-## Ch10. Model Context Protocol
+## Ch10. MCP
 
-[MCP](https://modelcontextprotocol.io/docs/getting-started/intro) is a protocol, a shared set of rules for how an AI application asks an external service for things. It standardizes how clients access external tools, prompts, and resources, so any MCP-compatible client can talk to any MCP server the same way.
+[MCP](https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro) (Model Context Protocol) is an open-source standard for connecting AI applications to external systems.
 
-Essentially, a MCP Server offers an agent:
+Using MCP, AI applications like OpenCode or Claude can connect to data sources (e.g. local files, databases), tools (e.g. search engines, calculators) and workflows (e.g. specialized prompts), enabling them to access key information and perform tasks.
 
-  - Tools — actions that the agent can execute. E.g. "create a calendar event", "search a database", or "send a message." Each tool comes with a name, a description, and the parameters it accepts, so that the model knows when and how to use it.
-  - Resources — data that the agent can read as context. E.g. files, documents, database records, or API responses.
-  - Prompts — predefined instruction templates that the server offers for common workflows. E.g. "summarize this ticket" or "review this pull request".
-  
+Think of MCP like a USB-C port for AI applications. Just as USB-C provides a standardized way to connect electronic devices, MCP provides a standardized way to connect AI applications to external systems.
+ 
 #### MCP architecture
 
 There are three main components to an MCP system:
@@ -591,7 +589,7 @@ There are three main components to an MCP system:
   - MCP Client — a component the host creates to maintain one connection to one server. OpenCode creates a dedicated client for each MCP server you add.
   - MCP Server — the program that actually provides the tools, such as Stripe's hosted server.
 
-So when a tool is called, the host uses the relevant client, which sends a JSON-RPC message over [stdio](https://en.wikipedia.org/wiki/Standard_streams) (local) or [streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) (remote) to the server. The server runs the tool and returns the result.
+So when a tool is called, the host uses the relevant client, which sends a JSON-RPC message (remote procedure call format encoded in JSON) over [stdio](https://en.wikipedia.org/wiki/Standard_streams) (local) or [streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) (remote) to the server. The server runs the tool and returns the result.
 
 #### MCPs vs. APIs
 
@@ -635,9 +633,15 @@ If you're having trouble with authentication, here are a few of the commands tha
   - `opencode mcp auth <name>` — authenticate with an MCP server.
   - `opencode mcp logout <name>` — remove stored credentials.
 
+### Codemode
 
+Code mode is a technique in which an AI agent, instead of exposing each MCP tool to the model as a separate tool call, presents the tools as a code API (typically in TypeScript or JavaScript) and lets the model write a script that uses it. The agent runs that script in a sandbox, where it can call several tools, chain their results, loop over data and filter it, returning only the relevant output to the model. Its main role is to reduce the number of round trips between the agent and the model and to keep unnecessary tool definitions and intermediate data out of the context, which saves tokens. The model still doesn't execute anything itself, and it can follow up with more scripts if the result shows that further work is needed.
 
+For more information about Codemode and how agents interact with LLMs, read [Code Mode: The better way to use MCP](https://blog.cloudflare.com/code-mode/) Cloudflare's article.
 
+> A good rule of thumb is to use direct tool calls for a few simple actions or when the model needs to judge each result, and code mode for many tools, long chains, loops or large amounts of data.
+
+> Model makers that also build agents, such as Anthropic with Claude Code or OpenAI with Codex, can train their models on the kinds of tools and workflows those agents use. A model may therefore perform better in one agent than in another, and some agents adjust their prompts or editing tools depending on the model.
 
 
 
